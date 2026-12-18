@@ -47,9 +47,9 @@ def motion(img, later, seconds, boxes):
     return {"speed":round(float(np.median(mag)/w*100/seconds),2),"spread":spread, "n":len(d)}
 
 
-def analyze_frame(img, timestamp, later=None, lag=0):
+def analyze_frame(img, timestamp, later=None, lag=0, *, variant="s"):
     h, w = img.shape[:2]
-    b = detector.detect(img, precise=True)
+    b = detector.detect(img, precise=True, variant=variant)
     d = density.estimate(img)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     quality = ""
@@ -107,12 +107,21 @@ def video_frames(path, max_samples=30, at=None):
         cap.release()
 
 
-def compute(items, folder, name, kind, key, source, mode):
+def compute(items, folder, name, kind, key, source, mode, *, variant="s"):
     tic=time.perf_counter()
     frames=[]
+    previous=None
+    reused=0
     for index,(count,img,t,later,lag) in enumerate(items):
         yield {"stage":"分析中","index":index+1,"total":count}
-        f=analyze_frame(img,t,later,lag)
+        # Exact repeats only. Preserve timestamps, image files and per-frame motion.
+        if previous is not None and np.array_equal(img, previous):
+            f={k:frames[-1][k] for k in ("w","h","q","boxes","grid")}
+            f.update(t=round(t,3), flow=motion(img,later,lag,f["boxes"]))
+            reused+=1
+        else:
+            f=analyze_frame(img,t,later,lag,variant=variant)
+        previous=img
         if kind=='series' and frames and (f['w'],f['h'])!=(frames[0]['w'],frames[0]['h']):
             raise ValueError("时序图组需同机位、相同尺寸，请检查图片。")
         if folder:
@@ -133,4 +142,5 @@ def compute(items, folder, name, kind, key, source, mode):
     if not frames:
         raise ValueError("没有可分析的画面。")
     yield {'result':dict(key=key,name=name,kind=kind,source=source,mode=mode,frames=frames,
+                         detector=variant,reusedFrames=reused,
                          created=int(time.time()*1000),elapsed=round(time.perf_counter()-tic,2))}

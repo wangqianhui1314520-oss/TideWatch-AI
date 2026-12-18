@@ -141,6 +141,45 @@ class ApiTests(unittest.TestCase):
         self.assert_empty()
         return frames
 
+    def test_offline_contract(self):
+        health=json.loads(self.request("GET", "/api/health")[2])
+        self.assertEqual(health, dict(app="tide-watch",version="3.0",offline=True,
+                                      detector=True,detectorM=True,density=True))
+        connection=http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        try:
+            connection.request("GET", "/")
+            response=connection.getresponse()
+            self.assertIn("connect-src 'self'",response.getheader("Content-Security-Policy"))
+            self.assertIn("microphone=()",response.getheader("Permissions-Policy"))
+            self.assertIn('id="inspect-launch"',response.read().decode('utf-8'))
+        finally:
+            connection.close()
+        for name in ("status","chat","listen","speak"):
+            code,_,_=self.request("GET" if name=="status" else "POST",
+                                  "/api/assistant/"+name,b"",{"X-Tide-Local":"1"})
+            self.assertEqual(code,404)
+
+    def test_precise_detector_and_exact_repeats(self):
+        photo=("frame.jpg",(SAMPLES/"walk-0.jpg").read_bytes())
+        self.upload([photo],status=400,detector="unknown")
+        self.assert_empty()
+        msgs=self.upload([photo,photo],detector="m")
+        key=msgs[-1]["key"]
+        route=f"/api/results/{key}"
+        try:
+            doc=json.loads(self.request("GET",route)[2])
+            self.assertEqual((doc["detector"],doc["reusedFrames"]),("m",1))
+            a,b=doc["frames"]
+            self.assertTrue(a["boxes"])
+            self.assertEqual(a["boxes"],b["boxes"])
+            self.assertEqual(a["grid"],b["grid"])
+            self.assertNotEqual(a["t"],b["t"])
+            self.assertNotEqual(a["src"],b["src"])
+            self.assertEqual(json.loads(self.request("GET","/api/history")[2])[0]["detector"],"m")
+        finally:
+            self.assertEqual(self.request("DELETE",route,headers={"X-Tide-Local":"1"})[0],200)
+        self.assert_empty()
+
     def test_photo(self):
         (f,) = self.roundtrip([("街景.png", (SAMPLES / "street.png").read_bytes())], "photo", [0], "density")
         # Regression against the shipped example, not an accuracy claim.

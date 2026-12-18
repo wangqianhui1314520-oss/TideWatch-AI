@@ -11,6 +11,7 @@ import numpy as np
 import onnxruntime as ort
 
 
+ort.disable_telemetry_events()
 MODEL_NAME = "DM-Count · UCF-QNRF"
 _WEIGHTS = Path(__file__).resolve().parent / "models" / "dmcount.onnx"
 _SHA256 = "3e5a6c65a35f68f3115b23483f07cd7f0c1e7ad3c87db39638f1184852d96197"

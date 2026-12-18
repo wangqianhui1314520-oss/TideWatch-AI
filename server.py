@@ -7,7 +7,6 @@ import uvicorn
 import math
 import cv2
 import video_codec
-import assistant_api
 from analysis_core import analyze_frame
 from starlette.concurrency import run_in_threadpool
 from fastapi import FastAPI, Request, HTTPException
@@ -22,7 +21,6 @@ import mimetypes
 mimetypes.add_type('text/javascript','.mjs')
 mimetypes.add_type('image/svg+xml','.svg')
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-app.include_router(assistant_api.router)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost'])
 PORT = int(os.getenv("TIDE_PORT","18191"))
 DATA = Path(os.environ.get("TIDE_DATA", ROOT/'data')).resolve()
@@ -42,7 +40,8 @@ async def local_only(request:Request, call_next):
             return JSONResponse({"detail":"无效文件长度。"},400)
     res=await call_next(request)
     res.headers["X-Content-Type-Options"]="nosniff"
-    res.headers["Content-Security-Policy"]="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
+    res.headers["Content-Security-Policy"]="default-src 'self'; connect-src 'self'; form-action 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
+    res.headers["Permissions-Policy"]="microphone=(), camera=(), geolocation=()"
     res.headers["Cache-Control"]="no-cache" if request.url.path.startswith(('/web/','/samples/')) else "no-store"
     return res
 
@@ -52,7 +51,8 @@ def index():
 
 @app.get('/api/health')
 def health():
-    return dict(app="tide-watch",version="2.0",detector=detector.ready(),density=density.ready())
+    return dict(app="tide-watch",version="3.0",offline=True,detector=detector.ready(),
+                detectorM=detector.available("m"),density=density.ready())
 
 def record_path(key):
     if key in ['street','walk']:
@@ -150,7 +150,7 @@ def extra_sample(key:str,at:float):
             gen.close()
         f=next((q for q in obj['frames'] if abs(q['t']-t)<.0006),None)
         if f is None:
-            f=analyze_frame(img,t,later,lag)
+            f=analyze_frame(img,t,later,lag,variant=obj.get("detector","s"))
             index=len(obj['frames'])
             ok,content=cv2.imencode('.jpg',img,[cv2.IMWRITE_JPEG_QUALITY,92])
             if not ok:
@@ -177,7 +177,7 @@ def cancel(token:str):
     return {'cancelled':bool(event)}
 
 
-def analyze(paths,kind,key,name,interval,mode,work,meta,budget,stop):
+def analyze(paths,kind,key,name,interval,mode,work,meta,budget,stop,variant):
     items=None
     try:
         tic=time.perf_counter()
@@ -199,7 +199,7 @@ def analyze(paths,kind,key,name,interval,mode,work,meta,budget,stop):
             items=video_frames(src,budget)
         else:
             items=((len(paths),read_photo(f),i*interval,None,0) for i,f in enumerate(paths))
-        for data in compute(items,out,name,kind,key,'本地导入',mode):
+        for data in compute(items,out,name,kind,key,'本地导入',mode,variant=variant):
             if stop.is_set():
                 yield line({'error':'已取消分析。'})
                 return
@@ -298,9 +298,14 @@ async def start(request:Request):
                         while buf:=await f.read(1024*1024):
                             stream.write(buf)
                     paths.append(dest)
-                fields={k:form.get(k) for k in ['interval','mode','name','budget'] if k in form}
+                fields={k:form.get(k) for k in ['interval','mode','name','budget','detector'] if k in form}
         name=str(fields.get('name','')).strip()[:40] or title[:40] or '本地素材'
         mode=fields.get('mode','auto' if kind=='video' else 'box')
+        variant=fields.get("detector","s")
+        if variant not in ("s","m"):
+            raise HTTPException(400,"请选择 YOLOX-S 或 YOLOX-M。")
+        if not await run_in_threadpool(detector.available,variant):
+            raise HTTPException(503,"所选行人检测器缺失或校验失败，请重新准备权重。")
         if mode not in ('auto','box','density'):
             raise HTTPException(400,'未知人数估算方式。')
         try:
@@ -317,7 +322,7 @@ async def start(request:Request):
                 meta=await run_in_threadpool(video_codec.probe,paths[0])
             except ValueError as e:
                 raise HTTPException(400,str(e))
-        iterator=analyze(paths,kind,key,name,interval,mode,work,meta,budget,stop)
+        iterator=analyze(paths,kind,key,name,interval,mode,work,meta,budget,stop,variant)
         return StreamingResponse(stream_job(iterator,work,token),media_type='application/x-ndjson')
     except BaseException:
         JOBS.pop(token,None)
@@ -332,8 +337,9 @@ def launch():
     no_proxy=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     def is_ours():
         try:
-            with no_proxy.open(url+'/api/health',timeout=2) as r:
-                return json.load(r).get('app')=='tide-watch'
+            with no_proxy.open(url+'/api/health',timeout=6) as r:
+                info=json.load(r)
+                return info.get("app")=="tide-watch" and info.get("version")=="3.0" and info.get("offline") is True
         except Exception:
             return False
     if '--open' in sys.argv:
@@ -352,4 +358,3 @@ def launch():
 
 if __name__=='__main__':
     launch()
-

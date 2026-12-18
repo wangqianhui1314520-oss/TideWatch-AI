@@ -27,3 +27,22 @@ Thumbs.db
 .DS_Store
 /docs/failed-ui.png
 /tools/backend.png
+/tools/backend.html
+/datasets/
+/training/
+/runs/
+*.onnx
+*.pt
+*.pth
+
+# Local UI regression output. Only selected example captures are published.
+/docs/home.png
+/docs/boxes.png
+/docs/compare.png
+/docs/edit.png
+/docs/heat.png
+/docs/mobile.png
+/docs/report.png
+/docs/video-*.png
+/docs/walk.png
+/docs/debug-video.png

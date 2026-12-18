@@ -1,6 +1,6 @@
 """Chrome smoke test. The user data folder and production port are never used."""
 from pathlib import Path
-import json, os, http.client, socket, subprocess, tempfile, time, sys
+import os, http.client, socket, subprocess, tempfile, time, sys
 from playwright.sync_api import sync_playwright,expect
 root=Path(__file__).resolve().parents[1]
 out=root/'docs'
@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory(prefix='tide-browser-') as folder:
             b=p.chromium.launch(channel='chrome')
             tab=b.new_page(viewport={'width':1440,'height':960})
             errors=[]
+            tab.on('request',lambda r:errors.append('External request: '+r.url) if r.url.startswith(('http:','https:')) and not r.url.startswith(url+'/') else None)
             tab.on('pageerror',lambda e:errors.append(str(e)))
             tab.on('console',lambda msg:print(msg.text[:150]) if msg.type=='error' else None)
             tab.on('response',lambda r:print('HTTP',r.status,r.url) if r.status>=400 else None)
@@ -37,8 +38,14 @@ with tempfile.TemporaryDirectory(prefix='tide-browser-') as folder:
                 act('import')
                 tab.locator('#file').set_input_files(str(media))
                 expect(tab.locator('#budgetBox')).to_be_visible()
+                detector=tab.locator('#detector')
+                expect(detector).to_have_value('s')
+                variant='m' if tab.request.get(url+'/api/health').json()['detectorM'] else 's'
+                detector.select_option(variant)
                 snap('video-input')
-                act('run')
+                with tab.expect_request(lambda r:r.url.startswith(url+'/api/analyze?')) as req:
+                    act('run')
+                assert 'detector='+variant in req.value.url
                 tab.locator('.progress-view').wait_for(state='visible',timeout=30000)
                 snap('video-working')
                 expect(tab.locator('#name')).to_contain_text('混合测试',timeout=60000)
@@ -53,6 +60,11 @@ with tempfile.TemporaryDirectory(prefix='tide-browser-') as folder:
                 tab.locator('#pin').click()
                 expect(tab.locator('#bars button')).to_have_count(before+1)
                 expect(tab.locator('#media-info')).to_be_visible()
+                tab.locator('[data-view=boxes]').click()
+                expect(tab.locator('#media-info')).to_contain_text('YOLOX-'+variant.upper())
+                tab.locator('#inspect-launch').click()
+                expect(tab.locator('#inspect-count')).to_contain_text(str(before+1)+' 个采样点')
+                tab.locator('#inspect-launch').click()
                 print('OK continuous seek 1.73s and new evidence point',before,'->',before+1)
                 tab.locator('[data-view=zones]').click()
                 act('peak')
@@ -79,6 +91,7 @@ with tempfile.TemporaryDirectory(prefix='tide-browser-') as folder:
                 print('OK removal')
                 act('import')
                 tab.locator('#file').set_input_files(str(media))
+                expect(tab.locator('#detector')).to_have_value('s')
                 act('run')
                 tab.locator('.progress-view').wait_for(state='visible',timeout=30000)
                 act('abort')

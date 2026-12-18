@@ -10,7 +10,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 svg.i{width:18px;height:18px;flex-shrink:0;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85;fill:none;vertical-align:middle}
 [hidden]{display:none!important}
-.row,h2,.brand,.online{display:flex;align-items:center}
+.row,h2,.brand,.engine{display:flex;align-items:center}
 h2{font-size:17px;letter-spacing:.03em;font-weight:600;gap:10px;line-height:1.5}
 h2 .i{color:var(--teal);width:21px;height:21px}
 em{color:var(--teal);font-style:normal}
@@ -28,7 +28,7 @@ nav .active,nav button:hover,.quiet:hover,.icon:hover{color:var(--teal)}
 nav .active:after{content:"";height:3px;border-radius:3px 3px 0 0;background:var(--teal);position:absolute;bottom:-1px;left:0;right:0;box-shadow:0 -3px 14px #3ee0c876}
 #alertdot{background:#ff8555;height:6px;width:6px;border-radius:50%;position:absolute;right:-8px;top:calc(50% - 13px)}
 .topright{gap:10px}
-.online{gap:9px;color:#a3b5c8;font-size:13px;border-right:1px solid var(--line);padding-right:20px;margin-right:4px;white-space:nowrap}
+.engine{gap:9px;color:#a3b5c8;font-size:13px;border-right:1px solid var(--line);padding-right:20px;margin-right:4px;white-space:nowrap}
 .light{display:inline-block;border-radius:50%;height:7px;width:7px;background:var(--teal);box-shadow:0 0 10px #49dcca88}
 .icon{border-radius:8px;width:34px;height:34px;color:#acbfd2}
 .icon:hover{background:#203044}

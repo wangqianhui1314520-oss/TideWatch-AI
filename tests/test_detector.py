@@ -17,6 +17,15 @@ class DetectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             detector.detect(np.zeros((240, 320), np.uint8))
 
+    def test_detector_profiles(self):
+        self.assertFalse(detector.available("other"))
+        with self.assertRaises(ValueError):
+            detector.detect(np.zeros((60,90,3),np.uint8),variant="other")
+        self.assertTrue(detector.ready("m"))
+        self.assertIsNot(detector._model("m"),detector._model("s"))
+        self.assertEqual(detector._model("m").get_providers(), ["CPUExecutionProvider"])
+        self.assertEqual(detector.detect(np.zeros((160,240,3),np.uint8),variant="m"),[])
+
     def test_overlapping_tiles_cover_image(self):
         for length in (200, 800, 801, 1280, 1920, 3800, 9000):
             windows = detector._windows(length)

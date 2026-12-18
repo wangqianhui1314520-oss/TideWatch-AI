@@ -141,7 +141,7 @@ progress{display:block;accent-color:var(--teal);margin:18px 0;width:100%}
   .top-overlay{top:12px}.bottom-overlay{bottom:12px}
 }
 @media(max-width:940px){
-  .online{display:none}
+  .engine{display:none}
   .workspace{grid-template-columns:1fr}
   #panel{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding:18px}
   .block-head{grid-column:1/-1}
@@ -156,7 +156,7 @@ progress{display:block;accent-color:var(--teal);margin:18px 0;width:100%}
 }
 @media(max-width:745px){
   .top{height:auto;flex-wrap:wrap;gap:0;padding-top:10px}
-  .brand img{width:32px}.brand b{font-size:20px}.online{display:flex;border:0;margin:0;padding:0;font-size:11px}.topright{gap:3px}
+  .brand img{width:32px}.brand b{font-size:20px}.engine{display:flex;border:0;margin:0;padding:0;font-size:11px}.topright{gap:3px}
   nav{order:3;justify-content:space-around;width:100%;gap:5px;height:50px}
   nav button{font-size:13px;gap:6px}nav button .i{width:15px}
   .heading{align-items:flex-start;flex-direction:column;gap:12px;margin:15px 0 12px}
@@ -209,7 +209,7 @@ progress{display:block;accent-color:var(--teal);margin:18px 0;width:100%}
   #toast{width:90%}
 }
 @media(max-width:380px){
-  .online{display:none}.modes button{padding:0 6px}
+  .engine{display:none}.modes button{padding:0 6px}
   #heat-scale{display:none}
 }
 @media(prefers-reduced-motion:reduce){
@@ -227,8 +227,8 @@ progress{display:block;accent-color:var(--teal);margin:18px 0;width:100%}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
 /* Local-video playback & exact resampling */
 #frame.between #floatlabels,#frame.between #layer,#frame.between #compare{visibility:hidden}
-#panel.previewing{position:relative}
-#panel.previewing::after{content:"时间定位中 · 统计仍为采样点结果";position:absolute;inset:0;background:#0e1927d9;display:grid;place-items:center;color:var(--teal);font-size:15px;border-radius:inherit;backdrop-filter:blur(3px);z-index:2}
+.workspace.previewing :is(#panel,#inspect){position:relative}
+.workspace.previewing :is(#panel,#inspect)::after{content:"时间定位中 · 统计仍为采样点结果";position:absolute;inset:0;background:#0e1927d9;display:grid;place-items:center;color:var(--teal);font-size:15px;border-radius:inherit;backdrop-filter:blur(3px);z-index:2}
 .movie-seek{margin-top:14px;border-top:1px solid #304151;padding-top:13px;gap:16px}
 .badge-video{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;color:var(--teal)}
 #scrub{flex:1;accent-color:var(--teal);margin:0;cursor:pointer;background:transparent;border:0;padding:0;min-width:35px}
@@ -248,5 +248,5 @@ progress{display:block;accent-color:var(--teal);margin:18px 0;width:100%}
   .movie-seek{gap:7px}.badge-video{display:none}
   #pin{padding:0 7px}#bars{gap:1px}
   #clock{white-space:nowrap}
-  #panel.previewing::after{font-size:13px}
+  .workspace.previewing :is(#panel,#inspect)::after{font-size:13px}
 }

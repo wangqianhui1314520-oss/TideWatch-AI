@@ -25,10 +25,10 @@ class StreamTests(unittest.TestCase):
         self.assertIn("application/json", mime)
         return json.loads(payload)
 
-    def upload(self, clip):
+    def upload(self, clip, detector='s'):
         self.api.assert_empty()
         length = clip.stat().st_size
-        query = urlencode({"mode": "auto", "budget": 16, "name": clip.name})
+        query = urlencode({"mode": "auto", "detector":detector, "budget": 16, "name": clip.name})
         headers = {**self.local, "Content-Type": "application/octet-stream",
                    "Content-Length": str(length)}
         # The HTTP client reads at most 1 MiB at a time, even for uncompressed AVI.
@@ -64,6 +64,7 @@ class StreamTests(unittest.TestCase):
         doc = self.get_json(url)
         self.assertEqual((doc["name"], doc["key"], doc["kind"]), (clip.name, key, "video"))
         self.assertTrue(doc["autoMode"])
+        self.assertEqual(doc["detector"],detector)
         self.assertIn(doc["mode"], ("box", "density"))
         self.assertTrue(2 <= len(doc["frames"]) <= 16)
         self.assertEqual([m["preview"] for m in previews], [f["src"] for f in doc["frames"]])
@@ -94,7 +95,7 @@ class StreamTests(unittest.TestCase):
     def test_paused_sample(self):
         clip = self.api.work / "暂停 + 补帧.mp4"
         generate(clip)
-        url, doc = self.upload(clip)
+        url, doc = self.upload(clip,detector="m")
         self.assertEqual(doc["fps"], 5)
         before = [f["t"] for f in doc["frames"]]
         self.assertEqual(before, [0, .6])
@@ -121,6 +122,9 @@ class StreamTests(unittest.TestCase):
         encoded, reference = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 92])
         self.assertTrue(encoded)
         self.assertEqual(jpeg, reference.tobytes())
+        import detector
+        ref=detector.detect(image,precise=True,variant="m")
+        np.testing.assert_allclose(extra["boxes"],ref,atol=1e-5)
         self.assertEqual(sample(.24), extra)
         self.assertEqual(sample(.21), extra)
         self.assertEqual(sample(0), doc["frames"][0])

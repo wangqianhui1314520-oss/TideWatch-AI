@@ -131,7 +131,7 @@ base = Path(sys.executable).parent
 assert sys.flags.isolated and sys.prefix == str(base)
 assert all(Path(p).is_relative_to(base) or Path(p) == base.parent for p in sys.path)
 assert find_spec("pip") is None and find_spec("imageio_ffmpeg") is None
-assert detector.ready()
+assert detector.ready() and detector.ready("m") and density.ready()
 assert detector.detect(numpy.zeros((240, 320, 3), numpy.uint8)) == []
 print("Portable imports, isolation and CPU inference OK:", base)
 '@ | & $portable -s -B -

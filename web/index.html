@@ -6,12 +6,12 @@
 <link rel="icon" type="image/svg+xml" href="/web/mark.svg">
 <link rel="stylesheet" href="/web/style.css">
 <link rel="stylesheet" href="/web/dialog.css">
-<link rel="stylesheet" href="/web/assistant.css"></head>
+<link rel="stylesheet" href="/web/inspect.css"></head>
 <body>
 <header><div class="row top">
   <a class="brand" href="/" aria-label="潮汐 AI 首页"><img src="/web/mark.svg" width="44" alt=""><b>潮汐 <em>AI</em></b><span>大客流风险预警系统</span></a>
   <nav class="row"><button data-act="home" class="active"><i data-i="layout-dashboard"></i>监测工作台</button><button data-act="alerts"><i data-i="bell"></i>预警中心<span id="alertdot" hidden></span></button><button data-act="history"><i data-i="history"></i>分析记录</button></nav>
-  <div class="topright row"><button id="ai-launch" aria-expanded="false" aria-controls="assistant" title="潮汐助手 · Alt + J">潮汐助手</button><span class="online"><b class="light"></b><span id="status">连接引擎</span></span><button class="icon" data-act="fullscreen" title="全屏演示" aria-label="全屏演示"><i data-i="maximize"></i></button><button class="icon" data-act="help" title="操作指南" aria-label="操作指南"><i data-i="circle-help"></i></button></div>
+  <div class="topright row"><button id="inspect-launch" data-act="inspect" aria-expanded="false" aria-controls="inspect" title="证据检索 · Alt + J"><i data-i="scan-search"></i>证据检索</button><span class="engine"><b class="light"></b><span id="status">本地自检</span></span><button class="icon" data-act="fullscreen" title="全屏演示" aria-label="全屏演示"><i data-i="maximize"></i></button><button class="icon" data-act="help" title="操作指南" aria-label="操作指南"><i data-i="circle-help"></i></button></div>
 </div></header>
 <main>
 <div class="row heading">
@@ -48,7 +48,21 @@
       <button class="btn accent" data-act="review" id="review"><i data-i="clipboard-check"></i>人工复核</button>
     </div>
   </aside>
-  <aside id="assistant" class="card" aria-label="潮汐助手" hidden></aside>
+  <aside id="inspect" class="card" aria-label="证据检索" hidden>
+    <div class="row inspect-head">
+      <h2><i data-i="scan-search"></i>证据检索</h2>
+      <span id="inspect-count"></span>
+      <button class="icon" data-act="inspect" aria-label="关闭证据检索" title="返回风险研判"><i data-i="x"></i></button>
+    </div>
+    <label class="row" for="inspect-zone"><i data-i="list-filter"></i>检索范围<select id="inspect-zone"></select></label>
+    <div id="inspect-results"></div>
+    <div id="inspect-detail" aria-label="证据快照"></div>
+    <div class="row panel-actions">
+      <button class="btn" id="inspect-before" data-event="before"><i data-i="step-back"></i>查看之前</button>
+      <button class="btn" id="inspect-area"><i data-i="focus"></i>分区特写</button>
+      <button class="btn accent" data-act="report"><i data-i="file-chart-column"></i>生成报告</button>
+    </div>
+  </aside>
 </section>
 <section id="timeline" class="card" hidden></section>
 <section id="zones">
@@ -65,4 +79,3 @@
 <div id="loading" class="row"><img src="/web/mark.svg" width="50" alt="">正在载入工作台…</div>
 <script type="module" src="/web/app.mjs"></script>
 </body></html>
-

@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import shutil
 import sys
-import tarfile
 import tempfile
 import urllib.request
 
@@ -24,20 +23,15 @@ MODELS = {
         "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx",
         "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
     ),
+    "yolox_m.onnx": (
+        "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_m.onnx",
+        "21ff6cfdeb53b013bac2249599e55f00bff3cfdfdab37ed7a4620818c1d15b3f",
+    ),
     "dmcount.onnx": (
         "https://huggingface.co/mlboydaisuke/DM-Count-Crowd-OpenVINO/resolve/"
         "9a1d62c34612539efea53085f65144205908656d/dmcount.onnx",
         "3e5a6c65a35f68f3115b23483f07cd7f0c1e7ad3c87db39638f1184852d96197",
     ),
-}
-PACKAGE = "sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16"
-ARCHIVE_URL = f"https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{PACKAGE}.tar.bz2"
-ARCHIVE_SHA = "6a71c0cc442ba85ac1455ca23e4561e2a1ef18e55269a184a649d54e9cd0524c"
-SPEECH = {
-    "model.int8.onnx": "32e5f17cc9a77d480f8d94bda97b7cc7a40965b6651b35385813f561a74129c8",
-    "tokens.txt": "6fed8c6c248516f38e7faa19404b57413e8ce259f1cbc1fa4aebc86eac32fdfd",
-    "test_wavs/0.wav": "668bf8df51a10027b84d5d8816a1ce11ae93545538dc05cfe2aa6811d399c250",
-    "test_wavs/1.wav": "30edbabea84ca4c076f5b43bb44495f436f6711319c32a200d3fc5c67c1fee1d",
 }
 
 
@@ -63,32 +57,8 @@ def download(url: str, path: Path, digest: str) -> None:
     verify(path, digest)
 
 
-def unpack_speech(stage: Path) -> None:
-    archive = stage / f"{PACKAGE}.tar.bz2"
-    download(ARCHIVE_URL, archive, ARCHIVE_SHA)
-    # 仅使用白名单中的本地文件名；四项全部通过校验后再安装。
-    wanted = {f"{PACKAGE}/{name}": name for name in SPEECH}
-    seen = set()
-    with tarfile.open(archive, "r:bz2") as tar:
-        for member in tar:
-            name = wanted.get(member.name.removeprefix("./"))
-            if name is None:
-                continue
-            if not member.isfile() or name in seen:
-                raise ValueError(f"语音包条目类型错误或重复：{name}")
-            target = stage / "zipformer-zh" / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with tar.extractfile(member) as src, target.open("xb") as dst:
-                shutil.copyfileobj(src, dst)
-            verify(target, SPEECH[name])
-            seen.add(name)
-    if seen != SPEECH.keys():
-        raise ValueError(f"语音包缺少：{', '.join(sorted(SPEECH.keys() - seen))}")
-
-
 def models(root: Path, check: bool) -> bool:
     expected = {name: digest for name, (_, digest) in MODELS.items()}
-    expected.update({f"zipformer-zh/{name}": digest for name, digest in SPEECH.items()})
     missing = []
     for name, digest in expected.items():
         path = root / "models" / name
@@ -102,8 +72,6 @@ def models(root: Path, check: bool) -> bool:
 
     with tempfile.TemporaryDirectory(dir=root) as work:
         stage = Path(work)
-        if any(name.startswith("zipformer-zh/") for name in missing):
-            unpack_speech(stage)
         for name in missing:
             if name in MODELS:
                 url, digest = MODELS[name]
@@ -163,5 +131,5 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, tarfile.TarError, EOFError) as exc:
+    except (OSError, ValueError, EOFError) as exc:
         sys.exit(f"资源准备失败：{exc}")
