@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>潮汐 AI · 大客流风险预警工作台</title>
+<link rel="icon" type="image/svg+xml" href="/web/mark.svg">
+<link rel="stylesheet" href="/web/style.css">
+<link rel="stylesheet" href="/web/dialog.css">
+<link rel="stylesheet" href="/web/assistant.css"></head>
+<body>
+<header><div class="row top">
+  <a class="brand" href="/" aria-label="潮汐 AI 首页"><img src="/web/mark.svg" width="44" alt=""><b>潮汐 <em>AI</em></b><span>大客流风险预警系统</span></a>
+  <nav class="row"><button data-act="home" class="active"><i data-i="layout-dashboard"></i>监测工作台</button><button data-act="alerts"><i data-i="bell"></i>预警中心<span id="alertdot" hidden></span></button><button data-act="history"><i data-i="history"></i>分析记录</button></nav>
+  <div class="topright row"><button id="ai-launch" aria-expanded="false" aria-controls="assistant" title="潮汐助手 · Alt + J">潮汐助手</button><span class="online"><b class="light"></b><span id="status">连接引擎</span></span><button class="icon" data-act="fullscreen" title="全屏演示" aria-label="全屏演示"><i data-i="maximize"></i></button><button class="icon" data-act="help" title="操作指南" aria-label="操作指南"><i data-i="circle-help"></i></button></div>
+</div></header>
+<main>
+<div class="row heading">
+  <div class="row scene"><button id="scene-name" data-act="samples" title="切换样例"><span id="name">正在载入</span><i data-i="chevron-down"></i></button><span id="source"></span></div>
+  <div class="row actions"><button class="btn demo" data-act="demo"><i data-i="circle-play"></i>视频演示</button><button class="btn" data-act="zones"><i data-i="square-dashed-mouse-pointer"></i>区域设置</button><button class="btn primary" data-act="import"><i data-i="upload"></i>导入分析</button></div>
+</div>
+<section class="workspace">
+  <div class="visual" id="visual">
+    <div id="stage">
+      <div id="frame">
+        <img id="scene-img" alt="当前分析画面" draggable="false">
+        <video id="video" muted playsinline hidden preload="none"></video>
+        <canvas id="layer"></canvas><div id="floatlabels"></div>
+        <div id="compare" hidden><span class="splitline"><b>‹ &nbsp; ›</b></span><input id="wipe" aria-label="原图与热力图对比位置" type="range" min="2" max="98" value="44"></div>
+      </div>
+      <div class="top-overlay row">
+        <div class="modes row glass" id="modes"></div>
+        <button class="icon glass" data-act="zoom" aria-label="放大画面" title="放大画面"><i data-i="expand"></i></button>
+      </div>
+      <div class="bottom-overlay row">
+        <span id="media-info" class="row"></span>
+        <div id="heat-scale" hidden>低 <b></b> 高</div>
+        <button data-act="model" class="glass row" id="estimator"></button>
+      </div>
+    </div>
+  </div>
+  <aside class="card" id="panel">
+    <div class="row block-head"><h2><i data-i="activity"></i>风险研判</h2><span id="reviewTag"></span></div>
+    <div id="dial"></div>
+    <div class="stats" id="stats"></div>
+    <div class="basis" id="basis"></div>
+    <div class="row panel-actions">
+      <button class="btn" data-act="report"><i data-i="file-down"></i>导出报告</button>
+      <button class="btn accent" data-act="review" id="review"><i data-i="clipboard-check"></i>人工复核</button>
+    </div>
+  </aside>
+  <aside id="assistant" class="card" aria-label="潮汐助手" hidden></aside>
+</section>
+<section id="timeline" class="card" hidden></section>
+<section id="zones">
+  <div class="row section-head">
+    <h2><i data-i="layers-3"></i>分区监测</h2>
+    <button data-act="rules" class="quiet"><i data-i="info"></i>预警规则</button>
+  </div>
+  <div id="cards"></div>
+</section>
+<footer class="row"><span class="row"><i data-i="shield-check"></i> 影像本机分析 · 仅供人工研判</span><span id="credit"></span></footer>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="loading" class="row"><img src="/web/mark.svg" width="50" alt="">正在载入工作台…</div>
+<script type="module" src="/web/app.mjs"></script>
+</body></html>
+
