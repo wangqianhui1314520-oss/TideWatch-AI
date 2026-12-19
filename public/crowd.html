@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>江岸客流预警 · 天枢 Sentinel</title><link rel="icon" href="data:,"><link rel="stylesheet" href="crowd.css">
+</head><body>
+<header>
+ <a class="brand" href="/" title="重新开始"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 2 43 13V35L24 46 5 35V13Z M24 2 40 24 24 46 8 24Z M5 13 30 9 43 35 18 39Z"/></svg><h1>江岸客流预警</h1><em>SENTINEL</em></a>
+ <nav><button id="street" class="active">街区样图</button><button id="seq">进出序列</button><button id="local">本地图片</button></nav>
+ <div class="links"><button id="sendReview" hidden title="将当前分区及图片缩略图送交综合端">送综合端复核</button><button id="saveProof" title="保存静态图与当前判定供人工复核">导出复核图</button><button id="hardware" data-i="chip">硬件接入</button><button data-i="full" id="full" title="全屏"></button></div>
+</header>
+<main>
+<section id="work">
+ <div class="toolbar">
+   <div class="identity"><h2 id="title">黎黄陂路 · 街口</h2><span id="source">AI 合成</span></div>
+   <div class="tools">
+     <button id="heat" data-i="flame" aria-pressed="true">热力图</button><button id="boxes" data-i="scan" aria-pressed="false">检测框</button>
+     <button id="edit" data-i="pen">划区划线</button><button class="primary" id="import" data-i="upload">导入图片</button>
+     <input id="file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+   </div>
+ </div>
+ <div id="stage">
+   <div id="holder"><img id="photo" alt="所选静态图片"><canvas id="overlay"></canvas></div>
+   <div id="loading"><span></span><b id="progress">正在载入本地模型</b><button id="cancelLoad">取消</button></div>
+   <div id="scale"><span>相对热度　稀</span><i></i><span>密</span></div>
+   <div id="paintTools" hidden><span id="paintText"></span><button id="undo">撤销一点</button><button id="closePoly" class="primary">完成绘制</button></div>
+ </div>
+ <div class="transport">
+  <div class="filebox"><b id="index">01 / 01</b><span id="filename"></span></div>
+  <div id="steps" hidden><button id="prev" title="上一张" data-i="left"></button><div id="markers"></div><button id="next" title="下一张" data-i="right"></button><label>间隔 <input type="number" id="seconds" value="10" min="0.1" max="600" step="0.1" aria-label="图片间隔秒数"> 秒</label></div>
+  <div id="hint">单图仅统计当前人数 · 可拖入同机位图片组</div>
+  <button id="clear" title="清除本地图片并返回样图" data-i="trash" hidden></button>
+ </div>
+ <div id="foot"><span id="engine">YOLOX-S　/　CPU 本机推理</span><span id="proof"></span><span>仅供人工复核 · 禁用真实监控图</span></div>
+</section>
+<aside>
+ <section id="summary">
+   <div class="metric"><span>全图人数</span><b id="total">—</b></div><div class="metric"><span><i class="in">↘</i> 累计进入</span><b id="in">—</b></div><div class="metric"><span><i class="out">↗</i> 累计离开</span><b id="out">—</b></div>
+ </section>
+ <section class="panel" id="zones">
+   <div class="row"><h2>分区预警</h2><button id="threshold" data-i="sliders">阈值设置</button></div>
+   <div id="zoneList"></div>
+   <div id="bands"></div>
+ </section>
+ <section class="panel" id="forecast">
+   <div class="row"><h2 id="forecastTitle">未来 10 分钟</h2><small id="estimate"></small></div>
+   <div id="chart"></div>
+   <div id="explain"></div>
+ </section>
+ <section id="editor" hidden>
+  <div class="row"><h2>划区划线</h2><button id="discard">取消编辑</button></div>
+  <div id="pills"></div>
+  <div id="regionEdit">
+   <label>区域名称<input id="regionName" maxlength="12"></label>
+   <label>实际面积（m²）<input type="number" id="area" min="0.1" max="1000000" step="0.1"></label>
+   <div class="row"><button id="redraw" data-i="pen">重画区域</button><button id="removeZone" data-i="trash">删除</button></div>
+   <p>按顺序点击画面标出 3–20 个顶点。按检测框底边中点计入区域，重叠区域分别统计。面积需按现场标定，样图面积为演示假设。</p>
+  </div>
+  <div id="gateEdit" hidden><p>在画面上点选两端划出闸线。沿箭头方向越线算进入，反向算离开。检测基于同机位、等间隔的多张照片。</p>
+  <div class="row"><button id="redrawGate">重画闸线</button><button id="flip">反转进向</button></div>
+  <button id="noGate">移除闸线</button></div>
+  <button id="save" class="primary">应用并重算</button>
+ </section>
+</aside>
+</main>
+<div id="snack" hidden role="status"></div>
+<dialog id="limits">
+ <form id="limform"><div class="row"><h2>密度预警阈值</h2><button data-i="close" type="button" data-close title="关闭"></button></div>
+ <p>单位：人 / m²。以分区人数除以设定面积，达到下限即升级。以下是演示参数，不是现场安全标准。</p>
+ <div id="thresholdInputs"></div><div class="row"><button id="defaults" type="button">恢复示例值</button><button class="primary">应用阈值</button></div></form>
+</dialog>
+<dialog id="device">
+ <div class="row"><h2>硬件接入</h2><button data-close data-i="close" title="关闭"></button></div>
+ <p>USB 读卡器 / U 盘：使用「导入图片」选取静态照片。不接摄像头、视频流或真实监控。</p>
+ <h3>USB 串口 · 四级提示灯</h3>
+ <div id="lamps"></div><p id="lampTip"></p>
+ <p>Arduino UNO R3 · D4–D7 · 9600 8N1<br>仅发送当前画面最高预警级别。请先烧录随包固件，再在 Chrome / Edge 中选择对应串口。</p>
+ <div class="row"><button id="lightOff">暂停输出</button><button class="primary" id="connect">连接灯板</button></div>
+</dialog>
+<dialog id="upload">
+ <form id="uploadForm"><div class="row"><h2>本地图片分析</h2><button type="button" data-close data-i="close" title="关闭"></button></div>
+ <p id="importSummary"></p>
+ <label>场景名称<input id="place" maxlength="16" value="巴公房子"></label>
+ <label>初始全图面积（m²）<input id="square" value="100" type="number" step=".1" min=".1" max="1000000" required></label>
+ <label id="intervalBox">等间隔时长（秒）<input id="spacing" value="10" type="number" min=".1" max="600" step=".1" required></label>
+ <p>导入后可重新划区、标定面积和进出方向。默认面积仅作演示。单张图不推断进出和未来人数。</p>
+ <label class="check"><input type="checkbox" id="tile"> 密集场景分块精检（更慢，默认整图快检）</label>
+ <label class="check"><input type="checkbox" id="allowed" required> 仅使用合规公开图、AI 合成图或获同意的自摄照片，非真实监控图片。</label>
+ <button class="primary" id="begin">开始本机分析</button></form>
+</dialog>
+<script type="module" src="crowd.js"></script>
+</body></html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>江岸客流预警 · 模型与自测说明</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;margin:0;color:#142b3e;font-size:13.6px;line-height:1.69}main{position:relative;padding:35px 42px 0;width:210mm}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b4c6cf;padding-bottom:12px;font-weight:bold;color:#076269;letter-spacing:.5px}.tag{font-size:12px;color:#41576a}h1{font-size:32px;letter-spacing:1px;line-height:1.2;margin:20px 0 8px}h2{margin:17px 0 8px;font-size:17px;color:#084951;border-left:4px solid #029994;padding-left:9px;line-height:1.25}p{margin:5px 0}b{color:#0d4054}a{color:#075b72;text-decoration:underline;text-underline-offset:3px}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:19px;margin-top:15px;align-items:center}img{border-radius:5px;width:100%;display:block}.grid h2{margin-top:0}.grid p{font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 9px;border-bottom:1px solid #dbe3e8}th{color:#24475c;background:#e6f1f3}strong{color:#036864}aside{margin-top:10px;background:#f1f6f8;padding:9px 13px;border-radius:4px}
+.note{color:#41586b;font-size:12px}footer{display:flex;justify-content:space-between;margin-top:17px;border-top:1px solid #b3c9d5;padding-top:10px;font-size:11.4px;color:#436276}
+</style></head><body><main>
+<header><span>天枢　/　SENTINEL　　T01 　公共安全视觉 AI</span><span class="tag">江岸区公安分局　·　S 级　100 分</span></header>
+<h1>江岸客流预警 <span style="font-size:17px;color:#486980;font-weight:400">　模型、许可与自测</span></h1>
+<p>面向巴公房子、黎黄陂路的节假日客流分析。仅处理静态图片，所有检测在本机完成。演示图不是现场实拍。</p>
+<div class="grid">
+<img src="t01/01-heat.png" alt="黎黄陂路风格合成街景与分区热力图">
+<div><h2>模型与素材</h2>
+<p><b>检测：</b><a href="https://github.com/Megvii-BaseDetection/YOLOX/blob/main/demo/ONNXRuntime/README.md">YOLOX-S</a> 原版 ONNX 权重，项目许可 <a href="https://github.com/Megvii-BaseDetection/YOLOX/blob/main/LICENSE">Apache-2.0</a>。使用 COCO person 类；640 × 640 输入，默认整图快检，可选重叠切片精检，置信度 0.30，NMS IoU 0.48。</p>
+<p><b>运行：</b>ONNX Runtime CPU（MIT）、OpenCV（Apache-2.0）。许可与摘要见 licenses 目录。</p>
+<p><b>图片：</b>1 张 AI 生成街景及由其绘制的 8 张静态合成图。未使用第三方图片集、监控或视频帧。</p>
+</div></div>
+<h2>从人数到预警</h2>
+<p><b>分区与热力：</b>框底中点落入手绘多边形即计数。脚点高斯叠加表示相对热度；预警使用人数 ÷ 标定面积。示例黄、橙、红下限分别为 0.50、1.00、1.50 人/m²，低于黄线为蓝。界面可调，不作为现场安全标准。</p>
+<p><b>进出与趋势：</b>同机位等间隔图按文件名排序。两图起用相邻位置与框尺寸配对，跨过有限闸线且越过防抖带才计入。三图起取最近至多 12 张的 Theil–Sen 中位斜率，衰减并限制增减量，逐分钟外推 10 分钟。</p>
+<h2>自测结果　<span class="tag">固定合成轨迹 · 8 张 × 6 人 · 1280 × 720 · 间隔 10 秒</span></h2>
+<table><tr><th>核查项</th><th>参考值</th><th>程序输出</th><th>结果</th></tr>
+<tr><td>全图人数</td><td>每张 6 人</td><td>每张 6 人</td><td><strong>8/8 一致，MAE 0 人</strong></td></tr>
+<tr><td>入口内侧人数</td><td>1、2、3、4、3、4、4、5</td><td>1、2、3、4、3、4、4、5</td><td><strong>8/8 一致，MAE 0 人</strong></td></tr>
+<tr><td>累积过线</td><td>进入 5，离开 1</td><td>进入 5，离开 1</td><td><strong>双向计数误差均为 0</strong></td></tr>
+<tr><td>另测街景两处清晰区域</td><td>目视参考 9 人、13 人</td><td>9 人、13 人</td><td>仅作局部核对</td></tr>
+</table>
+<p class="note">真值来自合成前定义的脚点轨迹；MAE 为逐张人数绝对误差的平均值。街景两区是 AI 辅助目视参考，非人工金标。复现：node tests/check_sequence.mjs。明细见 docs/evaluation.md 与 docs/roi_manual.md。</p>
+<aside><b>如何读结果：</b>序列的 70 秒内从 1 人增至 5 人，外推第 10 分钟约 8 人。没有未来真值，不报告预测准确率。合成样本彼此分离，不能外推到真实客流。密集遮挡、远景小目标、机位改变或漏采都可能导致误差。</aside>
+<h2>本地启动与外接硬件</h2>
+<p>建议 Windows 10/11 x64、4 核 CPU、8 GB 内存、1 GB 可用空间、Chrome / Edge。离线包解压后双击 <b style="white-space:nowrap">一键启动.bat</b>。测试机 i7-12700H，无需独立显卡。通过读卡器或 U 盘导入获授权的静态图。</p>
+<p>可选 Arduino UNO R3 串口四色灯，输出当前最高级别。固件已编译，协议通过模拟测试，未做实物联调。</p>
+<footer><span>江岸客流预警　/　T01 #01　　静态图片离线演示</span><span>12.19　18:00 截止　　　1 / 1</span></footer></main></body></html>

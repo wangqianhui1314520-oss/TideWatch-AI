@@ -1,7 +1,6 @@
-"""TideWatch 的本机行人检测器：YOLOX-S、M / ONNX Runtime CPU，完全离线。"""
+"""Sentinel 的离线行人检测器，复用 TideWatch 的 YOLOX-S 解码与切片逻辑。"""
 
 import hashlib
-from functools import lru_cache
 import math
 import os
 import threading
@@ -11,68 +10,45 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
-ort.disable_telemetry_events()
-MODEL_NAME = "YOLOX-S / M · COCO · ONNX CPU"
-_MODELS = {
-    "s": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
-    "m": "21ff6cfdeb53b013bac2249599e55f00bff3cfdfdab37ed7a4620818c1d15b3f",
-}
+MODEL_NAME = "YOLOX-S · COCO · ONNX CPU"
+_WEIGHTS = Path(__file__).resolve().parent / "models" / "yolox_s.onnx"
+_SHA256 = "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
 _SIZE = 640
-_CONFIDENCE = 0.30
-_NMS_IOU = 0.48
-_sessions = {}
+_CONFIDENCE = 0.16
+_NMS_IOU = 0.55
+_session = None
 _lock = threading.Lock()
 
 
-def _path(variant):
-    if variant not in _MODELS:
-        raise ValueError("未知的行人检测器。")
-    return Path(__file__).resolve().parent / "models" / f"yolox_{variant}.onnx"
-
-
-@lru_cache(maxsize=4)
-def _verified(path, digest, size, modified):
-    # Cache only the integrity verdict, not the weights. Recheck on size/time changes.
-    with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest() == digest
-
-
-def available(variant):
-    try:
-        path = _path(variant)
-        stat = path.stat()
-        return _verified(path, _MODELS[variant], stat.st_size, stat.st_mtime_ns)
-    except (OSError, ValueError):
-        return False
-
-
-def _model(variant="s"):
+def _model():
+    global _session
     with _lock:
-        if variant not in _sessions:
-            path = _path(variant)
-            if not available(variant):
-                raise RuntimeError(f"YOLOX-{variant.upper()} 模型校验失败，请恢复原始模型文件。")
+        if _session is None:
+            ort.disable_telemetry_events()
+            content = _WEIGHTS.read_bytes()
+            if hashlib.sha256(content).hexdigest() != _SHA256:
+                raise RuntimeError("YOLOX-S 模型校验失败，请恢复原始模型文件。")
             options = ort.SessionOptions()
             options.intra_op_num_threads = min(os.cpu_count() or 1, 4)
             options.inter_op_num_threads = 1
             options.add_session_config_entry("session.intra_op.allow_spinning", "0")
-            _sessions[variant] = ort.InferenceSession(
-                str(path), sess_options=options, providers=["CPUExecutionProvider"]
+            _session = ort.InferenceSession(
+                content, sess_options=options, providers=["CPUExecutionProvider"]
             )
-        return _sessions[variant]
+        return _session
 
 
-def ready(variant="s") -> bool:
-    """Validate and initialize once; never treat inference errors as an empty frame."""
+def ready() -> bool:
+    """检查本地文件并初始化一次；推理失败时由 detect 抛错，不当作零人。"""
     try:
-        _model(variant)
+        _model()
         return True
     except Exception:
         return False
 
 
 def _anchors():
-    # YOLOX-S/M 的三个输出层按 8、16、32 像素步长依次展平。
+    # YOLOX-S 的三个输出层按 8、16、32 像素步长依次展平。
     layers = []
     for stride in (8, 16, 32):
         side = _SIZE // stride
@@ -141,13 +117,13 @@ def _merge(boxes, width, height):
     return kept.tolist()
 
 
-def detect(img, precise=False, *, variant="s") -> list[list[float]]:
+def detect(img, precise=False) -> list[list[float]]:
     """BGR uint8 单帧 → [左, 上, 右, 下, 分数] 列表，坐标与分数均为 0..1。"""
     if img is None or img.size == 0:
         return []
     if img.ndim != 3 or img.shape[2] != 3 or img.dtype != np.uint8:
         raise ValueError("需要三通道 BGR uint8 图像")
-    model = _model(variant)
+    model = _model()
     height, width = img.shape[:2]
     candidates = [_proposals(model, img, 0, 0, width, height)]
     if precise and max(width, height) > 800:
