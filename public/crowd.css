@@ -41,3 +41,15 @@ dialog{color:var(--ink);border:1px solid #3f657c;box-shadow:0 25px 120px #0008;b
 @media(max-width:740px){header{height:100px;align-items:flex-start;padding-top:1.1em}nav{height:46px;bottom:0;width:100%;justify-content:space-around}.brand h1{font-size:1.25em}.toolbar,.transport{flex-wrap:wrap}.tools{width:100%;justify-content:space-between}.tools button{padding:.54em .65em;gap:.25em;font-size:.94em}.tools button svg{width:1.08em}#proof{display:none}#foot{font-size:.8em;gap:.3em}#markers button{font-size:.85em}#steps{flex-basis:100%}#paintTools{bottom:0;gap:.3em;font-size:.84em}#snack{width:92%}#hint{font-size:.85em}#scale{bottom:.4em;right:.4em;padding:.22em .42em}.filebox{max-width:80%}}
 @media(max-width:395px){.tools button svg{display:none}.tools button{padding:.5em}#markers button{min-width:0}#foot{font-size:.75em}}
 #stage.partial #loading{inset:.7em auto auto .7em;padding:.6em 1em;border-radius:4px;font-size:.9em} #stage.partial #loading span{height:1.1em;width:1.1em} #markers button{min-width:0} #steps{min-width:0} .filebox{max-width:28%} #steps{max-width:100%}#markers{flex-wrap:wrap}#markers button{min-width:1.6em}#holder:has(.drawing)~#paintTools{bottom:3px} @media(max-width:740px){.filebox{max-width:92%}#steps{flex-wrap:wrap}#markers{min-width:60%}}
+
+/* —— 浅色主题（html[data-theme="light"]）：默认深色，可点「浅色/深色」切换 —— */
+html[data-theme="light"]{color-scheme:light;--bg:#eef4f9;--ink:#132a3d;--mute:#587086;--edge:#c8d7e3;--dim:#e1eaf2;--ice:#0a7f92}
+html[data-theme="light"] body{background:#eef4f9;color:#132a3d}
+html[data-theme="light"] header,html[data-theme="light"] nav{background:#ffffff;border-bottom-color:#c8d7e3;color:#132a3d}
+html[data-theme="light"] nav button{color:#3d566b}
+html[data-theme="light"] nav button.active{color:#0a7f92}
+html[data-theme="light"] .tools button,html[data-theme="light"] #editor button:not(.primary),html[data-theme="light"] #lightOff{background:#ffffff;border-color:#c3d3e0;color:#274156}
+html[data-theme="light"] input{background:#ffffff;border-color:#b9cad9;color:#132a3d}
+html[data-theme="light"] #lamps span,html[data-theme="light"] #snack{background:#ffffff;border-color:#c8d7e3;color:#132a3d}
+html[data-theme="light"] #zoneList button.picked,html[data-theme="light"] #zoneList button:hover{background:#e3eef6;border-color:#aac2d4}
+html[data-theme="light"] #themeToggle{color:#0a7f92}

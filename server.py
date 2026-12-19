@@ -1,5 +1,5 @@
 """Sentinel 01: still-image endpoint only. No remote inference."""
-import json, os, sys, re, threading, webbrowser
+import json, os, sys, re, threading, webbrowser, sqlite3, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from pathlib import Path
@@ -15,6 +15,27 @@ MIME.update({'.jpg':'image/jpeg','.png':'image/png'})
 vision_slot = threading.BoundedSemaphore(1)
 from vision import analyze as infer_still, status
 limit=threading.BoundedSemaphore(5)
+
+DB_PATH = BASE / "local" / "reviews.db"
+def _db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(str(DB_PATH), timeout=5)
+    c.execute("CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, saved_at TEXT, zone TEXT, value INTEGER, level INTEGER, total INTEGER, source TEXT)")
+    return c
+def save_review(body):
+    if not isinstance(body, dict): raise ValueError("bad")
+    zone = str(body.get("zone") or "")[:60]; source = str(body.get("source") or "")[:20]
+    value = int(body.get("value") or 0); level = int(body.get("level") or 0); total = int(body.get("total") or 0)
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with _db() as c:
+        c.execute("INSERT INTO reviews(saved_at,zone,value,level,total,source) VALUES(?,?,?,?,?,?)", (now, zone, value, level, total, source))
+        count = c.execute("SELECT count(*) FROM reviews").fetchone()[0]
+    return {"ok": True, "total": count, "saved_at": now}
+def list_reviews():
+    with _db() as c:
+        count = c.execute("SELECT count(*) FROM reviews").fetchone()[0]
+        rows = c.execute("SELECT id,saved_at,zone,value,level,total,source FROM reviews ORDER BY id DESC LIMIT 10").fetchall()
+    return {"total": count, "recent": [dict(zip(("id","saved_at","zone","value","level","total","source"), r)) for r in rows]}
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def _headers(self,mime,code,length=None):
@@ -43,6 +64,9 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if path=='/api/status':return self.send(status())
         if path=='/api/ping':return self.send({'name':'Sentinel'})
+        if path=='/api/reviews':
+            try:return self.send(list_reviews())
+            except Exception:return self.send({'error':'复核数据库不可用'},code=503)
         if path=='/':path='/crowd.html'
         if not re.fullmatch(r'/(?:vendor/)?[\w.-]+|/samples/(?:street\.png|seq\d\d\.jpg)',path):return self.send({},code=404)
         file=PUBLIC / path[1:]
@@ -54,6 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(12)
             size=int(self.headers.get('Content-Length','0'))
+            if self.path=='/api/reviews':
+                if not 0<size<=4096:return self.send({'error':'请求过大'},code=413)
+                return self.send(save_review(json.loads(self.rfile.read(size).decode('utf-8'))))
             if self.path=='/api/vision':
                 if not 0<size<=20*1024*1024:
                     return self.send({'error':'每张图片须在 20 MB 以内。'},code=413)

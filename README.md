@@ -11,3 +11,7 @@ Windows 10/11 x64，建议 4 核 CPU、8 GB 内存、1 GB 空间、Chrome / Edge
 - 真实素材：COCO val2017 新抽 10 张街景/人群照片（排除上轮 53 张），逐张人工核对人数。
 - 调整：`detector.py` 整图快检默认置信度 0.30 → 0.16，NMS IoU 0.48 → 0.55。
 - 结果：精确命中 4/10 → 6/10；相对误差 ≤10% 4/10 → 7/10；平均绝对误差 1.0 人，单张约 125–253 ms（CPU）。剩余误差主要是密集小目标过计/漏计，试验过分块精检与更强检测器，未在本版默认启用。
+
+## 模型与预训练说明
+- 检测模型为 Megvii YOLOX 官方发布的 YOLOX-S **预训练** ONNX 权重（COCO 预训练，Apache-2.0），文件未改动；本工程**仅做本地 CPU 离线推理，未再训练、未微调**。详见 [licenses/detector-source.md](licenses/detector-source.md)。
+- 界面支持浅色 / 深色主题切换；复核记录写入本机 SQLite `local/reviews.db`（`/api/reviews`）。

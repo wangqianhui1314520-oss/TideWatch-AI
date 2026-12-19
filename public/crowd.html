@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html lang="zh-CN" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>江岸客流预警 · 天枢 Sentinel</title><link rel="icon" href="data:,"><link rel="stylesheet" href="crowd.css">
+<title>江岸客流预警 · 天枢 Sentinel</title><link rel="icon" href="data:,"><link rel="stylesheet" href="crowd.css"><script src="theme.js"></script>
 </head><body>
 <header>
  <a class="brand" href="/" title="重新开始"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 2 43 13V35L24 46 5 35V13Z M24 2 40 24 24 46 8 24Z M5 13 30 9 43 35 18 39Z"/></svg><h1>江岸客流预警</h1><em>SENTINEL</em></a>
  <nav><button id="street" class="active">街区样图</button><button id="seq">进出序列</button><button id="local">本地图片</button></nav>
- <div class="links"><button id="sendReview" hidden title="将当前分区及图片缩略图送交综合端">送综合端复核</button><button id="saveProof" title="保存静态图与当前判定供人工复核">导出复核图</button><button id="hardware" data-i="chip">硬件接入</button><button data-i="full" id="full" title="全屏"></button></div>
+ <div class="links"><button id="themeToggle" type="button" title="切换深浅主题">浅色</button><button id="sendReview" hidden title="将当前分区及图片缩略图送交综合端">送综合端复核</button><button id="saveProof" title="保存静态图与当前判定供人工复核">导出复核图</button><button id="hardware" data-i="chip">硬件接入</button><button data-i="full" id="full" title="全屏"></button></div>
 </header>
 <main>
 <section id="work">

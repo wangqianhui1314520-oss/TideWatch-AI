@@ -301,6 +301,7 @@ function evidence(send){
    say('已发送所选分区，请在综合端确认')
  }else{
    const link=document.createElement('a');link.href=c.toDataURL('image/jpeg',.93);link.download='客流复核-'+code(pick)+'-'+(state.index+1)+'.jpg';link.click()
+   try{fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json','X-Sentinel':'1'},body:JSON.stringify({zone:name,value:z.count,level:z.level,total,source:state.type})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.total)say('已导出复核图，并写入本机 SQLite 复核库（累计 '+d.total+' 条）')}).catch(()=>{})}catch(e){}
  }
 }
 $('sendReview').onclick=()=>evidence(true)
